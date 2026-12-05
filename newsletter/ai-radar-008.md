@@ -104,8 +104,6 @@ Masz wiedzę rozsypaną po dziesięciu aplikacjach i chcesz ją złożyć w jedn
 Darek
 AI-Team.pl
 
-PS. Osobna rzecz, ale pilna. Od 2 sierpnia obowiązuje unijny AI Act i dotyczy też małych firm. Zebrałem to w gotowy pakiet: audyt plus komplet dokumentów, żebyś miał temat z głowy bez wgryzania się w przepisy. Całość za 67 zł: https://buy.stripe.com/eVq8wOczQ1HU6J243c1kA0K
-
 Wypis: {{amazonSESUnsubscribeUrl}}
 
 ---

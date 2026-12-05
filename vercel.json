@@ -223,6 +223,21 @@
       "source": "/poranek-ai",
       "destination": "/poranki-ai",
       "permanent": true
+    },
+    {
+      "source": "/asystent-firmy",
+      "destination": "/#cennik",
+      "permanent": false
+    },
+    {
+      "source": "/asystent-firmy/",
+      "destination": "/#cennik",
+      "permanent": false
+    },
+    {
+      "source": "/asystent-firmy/:path*",
+      "destination": "/#cennik",
+      "permanent": false
     }
   ]
 }
