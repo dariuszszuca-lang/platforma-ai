@@ -820,6 +820,7 @@ function initDashboard() {
     listenToWelcomeSends();
     listenToGlobalworthResponses();
     listenToPoranekSignups();
+    listenToKontaktLeads();
     updateTopbarClock();
     setInterval(updateTopbarClock, 30000);
 }
@@ -1044,6 +1045,8 @@ function escStripped(str) {
 // ===== LEADY: kto, skad, co dostal, odpowiedzi =====
 const LEAD_SOURCES = {
     'poranek-ai': { label: 'Poranki z AI', cls: 'bg-orange-500/20 text-orange-300 border-orange-500/30' },
+    'kontakt':    { label: 'Formularz kontaktowy', cls: 'bg-red-500/20 text-red-300 border-red-500/30' },
+    'zlecenie':   { label: 'Formularz kontaktowy', cls: 'bg-red-500/20 text-red-300 border-red-500/30' },
     'meta-lead-ad': { label: 'Reklama Meta', cls: 'bg-orange-500/20 text-orange-300 border-orange-500/30' },
     'ai-radar':     { label: 'Strona',       cls: 'bg-blue-500/20 text-blue-300 border-blue-500/30' },
     'mapa-ai':      { label: 'Mapa AI',      cls: 'bg-purple-500/20 text-purple-300 border-purple-500/30' },
@@ -1062,6 +1065,13 @@ function leadMaterialLabel(sub) {
 }
 
 function leadDeliveryStatus(sub) {
+    if (sub.case_type === 'kontakt') {
+        const c = sub.client_confirmation?.status;
+        if (c === 'sent') return { label: 'Potwierdzenie do klienta: wysłane', icon: 'check', cls: 'text-green-300' };
+        if (c === 'failed') return { label: 'Potwierdzenie do klienta: błąd', icon: 'circle-alert', cls: 'text-red-300' };
+        if (c === 'skipped') return { label: 'Potwierdzenie pominięte (podejrzenie spamu)', icon: 'shield-alert', cls: 'text-yellow-300' };
+        return { label: 'Potwierdzenie do klienta: brak statusu', icon: 'circle-help', cls: 'text-gray-500' };
+    }
     if (sub.source === 'poranek-ai') return { label: 'Zainteresowanie pierwszym spotkaniem', icon: 'coffee', cls: 'text-orange-300' };
     const status = sub.utm?.delivery?.status;
     const material = leadMaterialLabel(sub);
@@ -1078,6 +1088,11 @@ function leadDeliveryStatus(sub) {
 }
 
 function leadOwnerNotificationStatus(sub) {
+    if (sub.case_type === 'kontakt') {
+        if (sub.status === 'answered') return { label: 'Odpisane', icon: 'check-check', cls: 'text-green-300' };
+        if (sub.reminder_at) return { label: 'Bez odpowiedzi, przypomnienie wysłane', icon: 'alarm-clock', cls: 'text-red-300' };
+        return { label: 'Czeka na Twoją odpowiedź (24 h)', icon: 'clock', cls: 'text-orange-300' };
+    }
     if (sub.source === 'poranek-ai') {
       const notification = sub.owner_notification?.status;
       if (notification === 'sent') return { label: 'Powiadomienie do Darka wysłane', icon: 'mail-check', cls: 'text-green-400' };
@@ -1125,7 +1140,7 @@ function leadGroupKey(sub) {
     return sub.group || sub.source || 'inne';
 }
 function leadGroupLabel(key) {
-    const known = { 'poranek-ai': 'Poranki z AI', 'ai-radar': 'AI Radar', 'starter-wdrozen-ai': 'Starter', 'system-ai-tygodnia': 'System AI tygodnia', 'meta-lead-ad': 'Reklama Meta' };
+    const known = { 'kontakt': 'Formularz kontaktowy', 'zlecenie': 'Formularz kontaktowy', 'poranek-ai': 'Poranki z AI', 'ai-radar': 'AI Radar', 'starter-wdrozen-ai': 'Starter', 'system-ai-tygodnia': 'System AI tygodnia', 'meta-lead-ad': 'Reklama Meta' };
     if (known[key]) return known[key];
     const k = String(key).toLowerCase();
     if (k.indexOf('ai-act') >= 0 || k.indexOf('ai act') >= 0 || k.indexOf('aiact') >= 0) return 'AI Act';
@@ -1160,7 +1175,7 @@ function renderLeadCard(sub) {
     const attribution = leadAttribution(sub).map(([label, value]) =>
         `<span class="text-xs text-gray-500"><span class="text-gray-600">${label}:</span> ${escHtml(value)}</span>`
     ).join('');
-    const testBadge = (sub.status || '') !== 'active' && (sub.status || '') !== ''
+    const testBadge = sub.case_type !== 'kontakt' && (sub.status || '') !== 'active' && (sub.status || '') !== ''
         ? `<span class="text-xs px-2 py-0.5 rounded-full border bg-yellow-500/10 text-yellow-300 border-yellow-500/30">${escHtml(sub.status)}</span>` : '';
     const gmail = `https://mail.google.com/mail/u/0/#search/${encodeURIComponent('from:' + (sub.email || ''))}`;
     return `<div class="rounded-xl border border-white/10 bg-white/[0.03] p-4 flex flex-wrap items-center gap-x-4 gap-y-2">
@@ -1174,8 +1189,10 @@ function renderLeadCard(sub) {
                 </div>
                 <div class="mt-1.5 flex flex-wrap gap-x-4 gap-y-1">${chips}</div>
                 ${attribution ? `<div class="mt-1.5 flex flex-wrap gap-x-4 gap-y-1">${attribution}</div>` : ''}
+                ${sub.case_type === 'kontakt' ? `<div class="mt-1.5 text-sm text-gray-300">${escHtml(sub.name || '')}${sub.phone ? ' · ' + escHtml(sub.phone) : ''}: ${escHtml(String(sub.context || '').slice(0, 220))}</div>` : ''}
             </div>
             <div class="flex items-center gap-2 shrink-0">
+                ${sub.case_type === 'kontakt' && sub.status === 'new' ? `<button onclick="markKontaktAnswered('${escJs(sub.id)}')" class="text-xs px-3 py-1.5 rounded-full border border-green-500/40 text-green-300 hover:text-white hover:border-green-400 transition flex items-center gap-1.5"><i data-lucide="check-check" class="w-3.5 h-3.5"></i>Odpisane</button>` : ''}
                 <a href="${gmail}" target="_blank" class="text-xs px-3 py-1.5 rounded-full border border-white/15 text-gray-300 hover:text-white hover:border-brand-primary transition flex items-center gap-1.5">
                     <i data-lucide="mail-search" class="w-3.5 h-3.5"></i>odpowiedzi
                 </a>
@@ -1200,10 +1217,33 @@ function listenToPoranekSignups() {
     });
 }
 
+let kontaktLeads = [];
+let stopKontaktListener;
+function listenToKontaktLeads() {
+    if (stopKontaktListener) stopKontaktListener();
+    stopKontaktListener = db.collection('zlecenia').where('case_type', '==', 'kontakt').onSnapshot(snapshot => {
+        kontaktLeads = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+        renderLeads();
+    }, () => {
+        let errorEl = document.getElementById('kontaktLoadError');
+        if (!errorEl) { errorEl = document.createElement('p'); errorEl.id = 'kontaktLoadError'; errorEl.className = 'text-sm text-red-300 mb-4'; document.getElementById('leadsList').before(errorEl); }
+        errorEl.textContent = 'Nie udało się pobrać zgłoszeń z formularza kontaktowego. Odśwież panel.';
+    });
+}
+
+async function markKontaktAnswered(id) {
+    try {
+        const now = new Date().toISOString();
+        await db.collection('zlecenia').doc(id).update({ status: 'answered', answered_at: now, updated_at: now });
+    } catch (e) {
+        alert('Nie udało się oznaczyć jako odpisane: ' + (e.message || e));
+    }
+}
+
 function renderLeads() {
     const list = document.getElementById('leadsList');
     if (!list) return;
-    const all = [...(allSubscribers || []), ...poranekSignups].sort((a, b) =>
+    const all = [...(allSubscribers || []), ...poranekSignups, ...kontaktLeads].sort((a, b) =>
         (Date.parse(b.created_at || '') || 0) - (Date.parse(a.created_at || '') || 0));
 
     const today = new Date().toISOString().slice(0, 10);

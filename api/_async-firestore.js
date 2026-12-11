@@ -123,6 +123,20 @@ async function firestoreRequest(url, { method, token, body }) {
   return responseBody;
 }
 
+// Zapytanie z filtrami rownosci (bez indeksu zlozonego). where = { pole: wartosc, ... }.
+async function queryEqual(collection, where, token, limit = 50) {
+  const filters = Object.entries(where).map(([field, value]) => ({
+    fieldFilter: { field: { fieldPath: field }, op: "EQUAL", value: encodeValue(value) },
+  }));
+  const structuredQuery = {
+    from: [{ collectionId: collection }],
+    where: filters.length === 1 ? filters[0] : { compositeFilter: { op: "AND", filters } },
+    limit,
+  };
+  const rows = await firestoreRequest(`${FIRESTORE_BASE}:runQuery`, { method: "POST", token, body: { structuredQuery } });
+  return (Array.isArray(rows) ? rows : []).filter((r) => r.document).map((r) => decodeDocument(r.document));
+}
+
 function decodeDocument(document) {
   if (!document) return null;
   const id = String(document.name || "").split("/").pop();
@@ -180,5 +194,6 @@ module.exports = {
   getDoc,
   getServerFirestoreToken,
   publicError,
+  queryEqual,
   setDoc,
 };
