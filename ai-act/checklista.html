@@ -1,6 +1,9 @@
 <!DOCTYPE html>
 <html lang="pl">
 <head>
+  <script src="/assets/zgoda.js"></script>
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-MX6DBXQ66D"></script>
+  <script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-MX6DBXQ66D');</script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Darmowa checklista zgodności AI Act dla małej firmy</title>
@@ -259,7 +262,7 @@ document.getElementById('fragForm').addEventListener('submit', async function(e)
   try{
     var r=await fetch('/api/fragment',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:f.email.value,consent:f.consent.checked,company:f.company.value})});
     var d=await r.json();
-    if(d.ok){ msg.style.color='#1f9d68'; msg.textContent='Gotowe! Sprawdź maila, zajrzyj też do spamu.'; f.reset(); }
+    if(d.ok){ if(window.aiteamLead)window.aiteamLead('checklista_ai_act'); msg.style.color='#1f9d68'; msg.textContent='Gotowe! Sprawdź maila, zajrzyj też do spamu.'; f.reset(); }
     else { msg.style.color='#e0466e'; msg.textContent=d.error||'Coś poszło nie tak.'; btn.disabled=false; }
   }catch(err){ msg.style.color='#e0466e'; msg.textContent='Błąd sieci. Spróbuj za chwilę.'; btn.disabled=false; }
 });

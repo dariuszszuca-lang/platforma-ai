@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="pl">
 <head>
+  <script src="/assets/zgoda.js"></script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
@@ -222,8 +223,7 @@
       });
       var d = await r.json().catch(function () { return {}; });
       if (r.ok && d.ok) {
-        if (window.fbq) fbq('track', 'Lead');
-        if (window.gtag) gtag('event', 'generate_lead', { method: 'kontakt_form' });
+        if (d.lead !== false && window.aiteamLead) window.aiteamLead('kontakt_form');
         f.innerHTML = '<div style="text-align:center; padding:28px 8px;">' +
           '<div style="font-size:44px; line-height:1;">✅</div>' +
           '<h3 style="margin:14px 0 8px;">Dzięki, mam Twoją wiadomość.</h3>' +

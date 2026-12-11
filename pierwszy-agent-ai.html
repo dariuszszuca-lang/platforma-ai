@@ -7,6 +7,10 @@
 -->
 <html lang="pl">
 <head>
+  <script src="/assets/zgoda.js"></script>
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-MX6DBXQ66D"></script>
+  <script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-MX6DBXQ66D');</script>
+  <script src="/assets/meta-pixel.js"></script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Twój Pierwszy Agent AI. konfigurator w 60 sekund | AI-Team</title>
@@ -499,6 +503,7 @@ async function saveLead(){
     });
     const data = await resp.json().catch(()=>({}));
     if(!resp.ok || !data.ok) throw new Error(data.error || 'Nie udało się wysłać specyfikacji. Spróbuj za chwilę.');
+    if(window.aiteamLead) window.aiteamLead("pierwszy_agent");
     msg.className="form-msg ok";
     msg.innerHTML="Gotowe. Specyfikacja Twojego <b>"+agentName+"</b> leci na "+email+". Sprawdź skrzynkę (czasem trafia do spamu)."+
       "<br><br><a href='/wdrozenie-ai.html' style='color:var(--orange-soft);text-decoration:underline;text-underline-offset:3px'>Nie chcesz czekać? Zobacz, jak wygląda wdrożenie →</a>";

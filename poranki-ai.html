@@ -1,6 +1,10 @@
 <!doctype html>
 <html lang="pl">
 <head>
+  <script src="/assets/zgoda.js"></script>
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-MX6DBXQ66D"></script>
+  <script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-MX6DBXQ66D');</script>
+  <script src="/assets/meta-pixel.js"></script>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#f6f1e7">
 <link rel="canonical" href="https://ai-team.pl/poranki-ai"><link rel="icon" type="image/svg+xml" href="/assets/favicon.svg"><meta property="og:type" content="website"><meta property="og:url" content="https://ai-team.pl/poranki-ai"><meta property="og:title" content="Poranki z AI · Wpadnij na kawę · Gdańsk"><meta property="og:description" content="Luźne rozmowy przy kawie o możliwościach AI. Zostaw e-mail, dam znać o pierwszym spotkaniu."><meta property="og:image" content="https://ai-team.pl/assets/poranek-ai/coffee-image25.webp"><meta name="twitter:card" content="summary_large_image">
 <title>Poranki z AI · Gdańsk · Wpadnij na kawę</title>
@@ -138,7 +142,7 @@ h2,p{margin-top:0}h1,h2,h3{font-style:normal}.section-label{font-size:11px;text-
 document.getElementById('notify-form').addEventListener('submit',async event=>{
 event.preventDefault();const form=event.currentTarget,button=form.querySelector('button[type="submit"]'),status=document.getElementById('status');if(button.disabled)return;
 button.disabled=true;button.textContent='Zapisuję…';status.textContent='';form.classList.remove('signup-complete');
-try{const response=await fetch('/api/async-submit',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({form_type:'poranek-ai',email:form.email.value,consent:document.getElementById('consent').checked,website:form.website.value}),signal:AbortSignal.timeout(20000)});const data=await response.json();if(!response.ok||!data.ok)throw new Error(data.error||'Nie udało się zapisać. Spróbuj ponownie.');status.textContent='Jesteś na liście! Dam znać, gdy ustalimy miejsce i termin pierwszego spotkania.';form.reset();button.textContent='Zapisano';form.classList.add('signup-complete');}
+try{const response=await fetch('/api/async-submit',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({form_type:'poranek-ai',email:form.email.value,consent:document.getElementById('consent').checked,website:form.website.value}),signal:AbortSignal.timeout(20000)});const data=await response.json();if(!response.ok||!data.ok)throw new Error(data.error||'Nie udało się zapisać. Spróbuj ponownie.');if(window.aiteamLead)window.aiteamLead('poranki_ai');status.textContent='Jesteś na liście! Dam znać, gdy ustalimy miejsce i termin pierwszego spotkania.';form.reset();button.textContent='Zapisano';form.classList.add('signup-complete');}
 catch(error){status.textContent=error.name==='TimeoutError'?'Zapis trwa za długo. Spróbuj ponownie — nie utworzymy podwójnego zgłoszenia.':error.message;button.textContent='Spróbuj ponownie';}
 finally{button.disabled=false;}
 });

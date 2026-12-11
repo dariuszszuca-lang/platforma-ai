@@ -438,12 +438,23 @@ async function listEligibleSubscribers(issue, token) {
     }));
 }
 
-async function listIssueSends(issueId, token) {
-  const sends = await listCollection("newsletter_sends", token).catch((error) => {
+// Tylko wysylki danego numeru (zapytanie po issue_id). Wczesniej czytalismy cala kolekcje newsletter_sends
+// (wszystkie numery i powitania) w kazdym przebiegu: to wyczerpalo dzienny limit Firestore przy AI Radar 014 i 015.
+async function listIssueSends(issueId, token, request = firestoreRequest) {
+  const rows = await request(`${FIRESTORE_BASE}:runQuery`, {
+    method: "POST",
+    token,
+    body: {
+      structuredQuery: {
+        from: [{ collectionId: "newsletter_sends" }],
+        where: { fieldFilter: { field: { fieldPath: "issue_id" }, op: "EQUAL", value: { stringValue: String(issueId) } } },
+      },
+    },
+  }).catch((error) => {
     if (error.statusCode === 404) return [];
     throw error;
   });
-  return sends.filter((send) => send.issue_id === issueId);
+  return (Array.isArray(rows) ? rows : []).filter((row) => row && row.document).map((row) => decodeDocument(row.document));
 }
 
 function planSesEventReconciliation(events, sends, subscribers, options = {}) {
@@ -1294,6 +1305,7 @@ function sendJson(res, status, data) {
 // Named exports for reuse by sibling functions (e.g. api/mapa-send.js).
 // Append-only — does not change the default handler export above.
 Object.assign(module.exports, {
+  listIssueSends,
   getServerFirestoreToken,
   setDoc,
   getDoc,
