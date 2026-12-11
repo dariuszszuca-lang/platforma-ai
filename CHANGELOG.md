@@ -1,5 +1,13 @@
 # Changelog
 
+## [2026-12-11] commit 78781c9, ścieżki klienta 3-5, 8, 9, 12
+- Wysyłka AI Radar czyta tylko wysyłki swojego numeru (runQuery po issue_id), koniec „Quota exceeded” z 014 i 015.
+- `assets/zgoda.js` na 61 stronach: baner zgody, tryb zgody Google v2, zgoda Meta; „Ustawienia cookies” w stopce.
+- Wspólne `aiteamLead()` na 7 formularzach, kliknięcia tel/WhatsApp/mail, spam nie liczy się jako lead, bez podwójnego Pixela na 10 stronach.
+- frequency weekly_wednesday; mail powitalny 1 bez „materiał z reklamy”; linki wypisu w wersjach WWW newslettera bez znacznika.
+- `firestore.rules` (zlecenia tylko po zalogowaniu): w repo, wgrywa się osobno przez `firebase deploy --only firestore:rules`.
+- Zgoda Darka 11.12.2026 („dawaj po kolei, naprawiaj ścieżki”, „tak” na PROD).
+- Rollback: `git revert 78781c9` + push main. Ostatni dobry stan przed zmianą: `09890d5`.
 ## [2026-12-12] commit b1ed4d3, AI Radar: wysyłka tylko po WOLNO z nadzoru S23 (K2-NEWSLETTER)
 - `api/_nadzor.js` (bez nowej funkcji Vercel) i `api/newsletter-send.js`: numer AI Radar (`wydanie-newslettera`) i partia maili powitalnych (`sekwencja-powitalna`) pytają `autofirma-autonomia-prod-sprawdz` (konto 021655150975). Bez zatwierdzonej karty w portalu Monitor nic nie wychodzi; błąd nadzoru = STOP. Lista odbiorców zamrożona do karty; do nadzoru idzie tylko skrót treści i liczba osób.
 - Klucz: użytkownik IAM `nadzor-newsletter` (tylko lambda:InvokeFunction na funkcji nadzoru), zmienne Vercel `NADZOR_AWS_ACCESS_KEY_ID` i `NADZOR_AWS_SECRET_ACCESS_KEY` (Production, ukryte).
