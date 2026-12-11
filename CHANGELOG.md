@@ -1,5 +1,12 @@
 # Changelog
 
+## [2026-12-11] commit 6fe8286, formularz kontaktowy: zapis, potwierdzenie, przypomnienie
+- `api/notify-zlecenie.js`: każde zgłoszenie z /kontakt i /en/contact zapisuje się w Firestore `zlecenia/kontakt_*` (status new) przed Telegramem i mailem; klient dostaje potwierdzenie (PL/EN, kontrola marki ZGODNE); `GET ?przypomnienia=1` z Bearer CRON_SECRET wysyła Telegram o zgłoszeniach bez odpowiedzi od 20 h (raz, 8-21).
+- Wyzwalacz: launchd `pl.aiteam.kontakt-przypomnienia` na iMacu, co godzinę 8:05-20:05, log `~/dev/wlasne/aiteam-jobs/kontakt-przypomnienia.log`.
+- `panel.html`, zakładka Leady: zgłoszenia z formularza, statusy, przycisk „Odpisane”.
+- Zgoda Darka 11.12.2026 („poprawki 1 2, tak”, „tak” na PROD). Test po wdrożeniu: zgłoszenie TEST Claude zapisane, Telegram i mail wysłane, potwierdzenie doszło.
+- Rollback: `git revert 6fe8286` + push main; na iMacu `launchctl bootout gui/$(id -u)/pl.aiteam.kontakt-przypomnienia`. Ostatni dobry stan przed zmianą: `ebffa6b`.
+
 ## [2026-10-18] strona przedsprzedaży /ebook-nieruchomosci
 - Nowa `ebook-nieruchomosci.html`: lista oczekujących na ebook „AI w biurze nieruchomości”, bez ceny, przypadki anonimowe. Zapis do Firestore `newsletter_subscribers` z grupą `ebook-nieruchomosci` (poza wysyłką AI Radar). Wpis w `sitemap.xml`.
 - Rollback: `git revert` commitów strony albo redeploy `a96d623`.
