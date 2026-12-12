@@ -1,5 +1,13 @@
 # Changelog
 
+## [2026-12-12] commit b1ed4d3, AI Radar: wysyłka tylko po WOLNO z nadzoru S23 (K2-NEWSLETTER)
+- `api/_nadzor.js` (bez nowej funkcji Vercel) i `api/newsletter-send.js`: numer AI Radar (`wydanie-newslettera`) i partia maili powitalnych (`sekwencja-powitalna`) pytają `autofirma-autonomia-prod-sprawdz` (konto 021655150975). Bez zatwierdzonej karty w portalu Monitor nic nie wychodzi; błąd nadzoru = STOP. Lista odbiorców zamrożona do karty; do nadzoru idzie tylko skrót treści i liczba osób.
+- Klucz: użytkownik IAM `nadzor-newsletter` (tylko lambda:InvokeFunction na funkcji nadzoru), zmienne Vercel `NADZOR_AWS_ACCESS_KEY_ID` i `NADZOR_AWS_SECRET_ACCESS_KEY` (Production, ukryte).
+- Stan bramki: `newsletter_sends/nadzor__*`, podpis HMAC sekretem crona.
+- Bez zmian: wysyłki testowe na jeden adres, `mapa-send`, `agent-send`.
+- Zgoda Darka 12.12.2026 („1”, „tak” na ekran K2-NEWSLETTER). Wdrożenie `dpl_2b9vLstBvt9Zekf21yQ1NB36uRLv`; sprawdzenie: strona 200, funkcja bez klucza 401.
+- Rollback: w Vercelu przywrócić `platforma-k77tsdxn2` (stan sprzed zmiany, commit `09890d5`); w AWS usunąć klucz, politykę `wywolanie-nadzoru` i użytkownika `nadzor-newsletter`; `vercel env rm` obu zmiennych.
+
 ## [2026-12-11] commit 6fe8286, formularz kontaktowy: zapis, potwierdzenie, przypomnienie
 - `api/notify-zlecenie.js`: każde zgłoszenie z /kontakt i /en/contact zapisuje się w Firestore `zlecenia/kontakt_*` (status new) przed Telegramem i mailem; klient dostaje potwierdzenie (PL/EN, kontrola marki ZGODNE); `GET ?przypomnienia=1` z Bearer CRON_SECRET wysyła Telegram o zgłoszeniach bez odpowiedzi od 20 h (raz, 8-21).
 - Wyzwalacz: launchd `pl.aiteam.kontakt-przypomnienia` na iMacu, co godzinę 8:05-20:05, log `~/dev/wlasne/aiteam-jobs/kontakt-przypomnienia.log`.
