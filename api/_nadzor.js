@@ -161,7 +161,7 @@ async function bramkaNumeru({ issue, subscribers, wyslaniIds, czytajBramke, zapi
 
 // ===== Bramka powitań =====
 // kandydaci: [{ sub, email, step }] z processWelcomeSequence; emails: szablony z _welcome-emails.json.
-// Zwraca { doWyslania: [kandydat], wynik } – wysyłamy tylko zamrożone pary (osoba, krok).
+// Zwraca { doWyslania: [kandydat], wynik }: wysyłamy tylko zamrożone pary (osoba, krok).
 async function bramkaPowitan({ kandydaci, emails, czytajBramke, zapiszBramke, wywolaj }) {
   const kroki = emails.map((em, i) => ({ krok: i, subject_sha256: sha256(em.subject || ""), html_sha256: sha256(em.html || ""), text_sha256: sha256(em.text || "") }));
   const wgPary = new Map(kandydaci.map((k) => [`${k.sub.id || k.email}#${k.step}`, k]));
