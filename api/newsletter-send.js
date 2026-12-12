@@ -1193,9 +1193,15 @@ async function zapiszBramke(nazwa, dane, token) {
   }, token);
 }
 
+// Osobny klucz tylko do wywołania nadzoru (użytkownik nadzor-newsletter na koncie 021655150975),
+// niezależny od klucza SES. Brak klucza = każde zapytanie kończy się STOP (nic nie wychodzi).
 function wywolajNadzor() {
-  const aws = getAwsConfig();
-  return nadzor.wywolanieLambda({ region: aws.region, poswiadczenia: aws.credentials });
+  const accessKeyId = process.env.NADZOR_AWS_ACCESS_KEY_ID;
+  const secretAccessKey = process.env.NADZOR_AWS_SECRET_ACCESS_KEY;
+  if (!accessKeyId || !secretAccessKey) {
+    return async () => { throw new Error("brak klucza NADZOR_AWS_* w Vercel"); };
+  }
+  return nadzor.wywolanieLambda({ region: "eu-central-1", poswiadczenia: { accessKeyId, secretAccessKey } });
 }
 
 function getAwsConfig() {

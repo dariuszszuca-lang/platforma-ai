@@ -177,3 +177,15 @@ test('newsletter-send.js: każda wysyłka do listy idzie przez bramkę nadzoru',
 test('moduł nadzoru nie jest osobną funkcją Vercel (limit 12)', () => {
   assert.ok(fs.existsSync(path.join(root, 'api', '_nadzor.js')));
 });
+
+test('osobny klucz nadzoru: bez NADZOR_AWS_* zapytanie kończy się STOP, nie wysyłką', async () => {
+  const kod = fs.readFileSync(path.join(root, 'api', 'newsletter-send.js'), 'utf8');
+  const fn = kod.slice(kod.indexOf('function wywolajNadzor()'), kod.indexOf('function getAwsConfig()'));
+  assert.match(fn, /process\.env\.NADZOR_AWS_ACCESS_KEY_ID/);
+  assert.match(fn, /throw new Error\("brak klucza NADZOR_AWS_\* w Vercel"\)/);
+  assert.doesNotMatch(fn, /getAwsConfig\(\)/); // nie używa klucza SES
+  const bezKlucza = async () => { throw new Error('brak klucza NADZOR_AWS_* w Vercel'); };
+  const r = await n.bramkaNumeru({ issue: numer, subscribers: [sub('a')], wyslaniIds: new Set(), ...atrapaBazy(), wywolaj: bezKlucza });
+  assert.equal(r.wolno, false);
+  assert.equal(r.wynik.decyzja, 'STOP');
+});
