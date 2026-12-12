@@ -6,6 +6,7 @@ const { createHash, createHmac, createSign } = require("crypto");
 const fs = require("fs");
 const https = require("https");
 const path = require("path");
+const nadzor = require("./_nadzor");
 
 const FIREBASE_PROJECT_ID = process.env.FIREBASE_PROJECT_ID || "ai-team-zlecenia";
 const FIREBASE_API_KEY = process.env.FIREBASE_API_KEY;
@@ -164,8 +165,15 @@ async function processWelcomeSequence({ token }) {
   }
   candidates.sort((a, b) => (a.step - b.step) || (a.createdMs - b.createdMs));
   const checked = candidates.length;
+  // Nadzór S23 (K2 12.12.2026): wychodzą tylko pary osoba#krok z karty zatwierdzonej w portalu Monitor.
+  const brama = await nadzor.bramkaPowitan({
+    kandydaci: candidates.slice(0, maxRun), emails,
+    czytajBramke: () => czytajBramke("powitania", token),
+    zapiszBramke: (dane) => zapiszBramke("powitania", dane, token),
+    wywolaj: wywolajNadzor(),
+  });
   let sent = 0, failed = 0;
-  for (const { sub, email, step } of candidates) {
+  for (const { sub, email, step } of brama.doWyslania) {
     if (Date.now() - runStart > budgetMs || sent >= maxRun) break;
     const em = emails[step];
     const subId = sub.id || docIdFromEmail(email);
@@ -187,7 +195,7 @@ async function processWelcomeSequence({ token }) {
     } catch (error) { failed++; console.error("welcome send fail:", email, safeError(error)); }
     await sleep(120);
   }
-  return { ok: true, checked, sent, failed };
+  return { ok: true, checked, sent, failed, nadzor: brama.wynik };
 }
 
 async function sendWelcomeTest(email, step) {
@@ -245,7 +253,7 @@ async function sendIssue(issue, options) {
       .map((send) => send.subscriber_id)
   );
 
-  const candidates = subscribers
+  let candidates = subscribers
     .filter((subscriber) => options.resend || testTo || !sentRecipientIds.has(subscriber.id))
     .slice(0, limit);
 
@@ -260,6 +268,27 @@ async function sendIssue(issue, options) {
       planned: candidates.length,
       recipients: candidates.map((subscriber) => subscriber.email),
     };
+  }
+
+  let zatwierdzeni = null;
+  if (!testTo) {
+    // Nadzór S23 (K2 12.12.2026): numer wychodzi tylko do listy zamrożonej na karcie zatwierdzonej w portalu Monitor.
+    const brama = await nadzor.bramkaNumeru({
+      issue, subscribers,
+      wyslaniIds: options.resend ? new Set() : sentRecipientIds,
+      ponowna: Boolean(options.resend),
+      czytajBramke: () => czytajBramke(`numer__${issueId}`, options.token),
+      zapiszBramke: (dane) => zapiszBramke(`numer__${issueId}`, dane, options.token),
+      wywolaj: options.wywolajNadzor || wywolajNadzor(),
+    });
+    if (!brama.wolno) {
+      await upsertNewsletterIssueMetadata(issue, options.token, {
+        nadzor_decyzja: brama.wynik.decyzja, nadzor_karta: brama.wynik.karta_id || "", nadzor_at: new Date().toISOString(),
+      });
+      return { ...brama.wynik, mode: "send", issueId, subject, eligible: subscribers.length, sent: 0 };
+    }
+    zatwierdzeni = brama.dozwoloneIds;
+    candidates = candidates.filter((subscriber) => zatwierdzeni.has(subscriber.id));
   }
 
   const aws = getAwsConfig();
@@ -329,7 +358,11 @@ async function sendIssue(issue, options) {
     const sentCount = updatedSends.filter((send) =>
       ["sent", "delivered", "opened", "clicked"].includes(send.status)
     ).length;
-    const done = failed === 0 && sentCount >= subscribers.length;
+    // Z nadzorem numer jest wysłany, gdy dostała go cała lista z zatwierdzonej karty.
+    const sentToApproved = zatwierdzeni
+      ? updatedSends.filter((send) => ["sent", "delivered", "opened", "clicked"].includes(send.status) && zatwierdzeni.has(send.subscriber_id)).length
+      : sentCount;
+    const done = failed === 0 && sentToApproved >= (zatwierdzeni ? zatwierdzeni.size : subscribers.length);
 
     await upsertNewsletterIssueMetadata(issue, options.token, {
       status: done ? "sent" : "partial",
@@ -1133,6 +1166,36 @@ function httpsRequest({ method, host, path: requestPath, headers, bodyText }) {
     if (bodyText) req.write(bodyText);
     req.end();
   });
+}
+
+// ===== Nadzór: stan bramki w Firestore, podpisany sekretem crona =====
+// Dokument w newsletter_sends bez issue_id i ses_message_id: panel i uzgadnianie SES go pomijają.
+// Podpis HMAC: osoba z dostępem do panelu nie podrobi stanu „wolno”; zły podpis = brak bramki.
+function podpisBramki(dane) {
+  const sekret = getCronSecret();
+  if (!sekret) throw publicError(500, "Brak sekretu crona do podpisu bramki nadzoru.");
+  return createHmac("sha256", sekret).update(nadzor.kanoniczny({ stan: dane.stan, tresc: dane.tresc, karta_id: dane.karta_id || null })).digest("hex");
+}
+
+async function czytajBramke(nazwa, token) {
+  const doc = await getDoc(`newsletter_sends/nadzor__${safeId(nazwa)}`, token);
+  if (!doc || !doc.dane) return null;
+  let dane;
+  try { dane = JSON.parse(doc.dane); } catch (e) { return null; }
+  return doc.podpis === podpisBramki(dane) ? dane : null;
+}
+
+async function zapiszBramke(nazwa, dane, token) {
+  const id = `nadzor__${safeId(nazwa)}`;
+  await setDoc(`newsletter_sends/${id}`, {
+    id, rodzaj: "nadzor_bramka", stan: dane.stan, karta_id: dane.karta_id || "",
+    dane: JSON.stringify(dane), podpis: podpisBramki(dane), updated_at: new Date().toISOString(),
+  }, token);
+}
+
+function wywolajNadzor() {
+  const aws = getAwsConfig();
+  return nadzor.wywolanieLambda({ region: aws.region, poswiadczenia: aws.credentials });
 }
 
 function getAwsConfig() {
