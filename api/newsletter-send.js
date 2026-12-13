@@ -7,12 +7,14 @@ const fs = require("fs");
 const https = require("https");
 const path = require("path");
 const nadzor = require("./_nadzor");
+const marka = require("./_marka");
 
 const FIREBASE_PROJECT_ID = process.env.FIREBASE_PROJECT_ID || "ai-team-zlecenia";
 const FIREBASE_API_KEY = process.env.FIREBASE_API_KEY;
 const FIRESTORE_BASE = `https://firestore.googleapis.com/v1/projects/${FIREBASE_PROJECT_ID}/databases/(default)/documents`;
 const RESERVED_PLACEHOLDERS = new Set(["amazonSESUnsubscribeUrl"]);
 const SERVER_FIRESTORE_TOKEN_CACHE = { token: '', expiresAt: 0, pending: null };
+const PAMIEC_ROLI_MARKI = {};
 
 module.exports = async function handler(req, res) {
   setCors(res);
@@ -165,9 +167,16 @@ async function processWelcomeSequence({ token }) {
   }
   candidates.sort((a, b) => (a.step - b.step) || (a.createdMs - b.createdMs));
   const checked = candidates.length;
+  // Kontrola marki S24 (krok 5 mapy połączeń): szablon kroku bez ZGODNE nie idzie do nikogo, przed nadzorem.
+  const kontrolaMarki = await marka.bramkaMarkiPowitan({
+    kandydaci: candidates.slice(0, maxRun), emails, wywolaj: wywolajKontroleMarki(), wlaczona: marka.wlaczona(),
+  });
+  if (Object.keys(kontrolaMarki.zapis).length) {
+    await zapiszWynikMarki("powitania", kontrolaMarki.zapis, token).catch((e) => console.error("marka: zapis wyniku powitań:", safeError(e)));
+  }
   // Nadzór S23 (K2 12.12.2026): wychodzą tylko pary osoba#krok z karty zatwierdzonej w portalu Monitor.
   const brama = await nadzor.bramkaPowitan({
-    kandydaci: candidates.slice(0, maxRun), emails,
+    kandydaci: kontrolaMarki.kandydaci, emails,
     czytajBramke: () => czytajBramke("powitania", token),
     zapiszBramke: (dane) => zapiszBramke("powitania", dane, token),
     wywolaj: wywolajNadzor(),
@@ -195,7 +204,7 @@ async function processWelcomeSequence({ token }) {
     } catch (error) { failed++; console.error("welcome send fail:", email, safeError(error)); }
     await sleep(120);
   }
-  return { ok: true, checked, sent, failed, nadzor: brama.wynik };
+  return { ok: true, checked, sent, failed, marka: { wstrzymane: kontrolaMarki.wstrzymane }, nadzor: brama.wynik };
 }
 
 async function sendWelcomeTest(email, step) {
@@ -258,7 +267,12 @@ async function sendIssue(issue, options) {
     .slice(0, limit);
 
   if (dryRun) {
+    // Podgląd: wynik kontroli marki bez wysyłki (tylko gdy kontrola włączona).
+    const podgladMarki = !testTo && marka.wlaczona()
+      ? (await marka.bramkaMarkiNumeru({ issue, wywolaj: options.wywolajKontroleMarki || wywolajKontroleMarki(), wlaczona: true })).metadane
+      : null;
     return {
+      marka: podgladMarki,
       ok: true,
       mode: testTo ? "test-dry-run" : "dry-run",
       issueId,
@@ -272,6 +286,20 @@ async function sendIssue(issue, options) {
 
   let zatwierdzeni = null;
   if (!testTo) {
+    // Kontrola marki S24 (krok 5 mapy połączeń): przed nadzorem, żeby karta w Monitorze nie szła dla tekstu,
+    // który marka zatrzyma. POPRAW i STOP = nic nie wychodzi, powód w metadanych numeru.
+    const kontrolaMarki = await marka.bramkaMarkiNumeru({
+      issue, wywolaj: options.wywolajKontroleMarki || wywolajKontroleMarki(),
+      wlaczona: options.markaWlaczona ?? marka.wlaczona(),
+    });
+    await upsertNewsletterIssueMetadata(issue, options.token, kontrolaMarki.metadane);
+    if (!kontrolaMarki.wolno) {
+      return {
+        ok: false, wstrzymany: true, decyzja: marka.STOP,
+        powod: `Kontrola marki: ${kontrolaMarki.odp.wynik} (${kontrolaMarki.metadane.marka_powod})`,
+        marka: kontrolaMarki.metadane, mode: "send", issueId, subject, eligible: subscribers.length, sent: 0,
+      };
+    }
     // Nadzór S23 (K2 12.12.2026): numer wychodzi tylko do listy zamrożonej na karcie zatwierdzonej w portalu Monitor.
     const brama = await nadzor.bramkaNumeru({
       issue, subscribers,
@@ -1202,6 +1230,23 @@ function wywolajNadzor() {
     return async () => { throw new Error("brak klucza NADZOR_AWS_* w Vercel"); };
   }
   return nadzor.wywolanieLambda({ region: "eu-central-1", poswiadczenia: { accessKeyId, secretAccessKey } });
+}
+
+// Kontrola marki: ten sam klucz co nadzór (nadzor-newsletter) przejmuje rolę autofirma-marka-prod-k-newsletter.
+// Brak klucza albo adresu przy włączonej kontroli = STOP (nic nie wychodzi).
+function wywolajKontroleMarki() {
+  const accessKeyId = process.env.NADZOR_AWS_ACCESS_KEY_ID;
+  const secretAccessKey = process.env.NADZOR_AWS_SECRET_ACCESS_KEY;
+  const adres = process.env.KONTROLA_MARKI_URL;
+  if (!accessKeyId || !secretAccessKey) return async () => { throw new Error("brak klucza NADZOR_AWS_* w Vercel"); };
+  if (!adres) return async () => { throw new Error("brak KONTROLA_MARKI_URL w Vercel"); };
+  return marka.wywolanieKontroli({ adres, poswiadczenia: { accessKeyId, secretAccessKey }, pamiec: PAMIEC_ROLI_MARKI });
+}
+
+// Wynik kontroli marki powitań: dokument w newsletter_sends bez issue_id i ses_message_id (panel i SES go pomijają).
+async function zapiszWynikMarki(nazwa, wyniki, token) {
+  const id = `marka__${safeId(nazwa)}`;
+  await setDoc(`newsletter_sends/${id}`, { id, rodzaj: "marka_bramka", wyniki, updated_at: new Date().toISOString() }, token);
 }
 
 function getAwsConfig() {
