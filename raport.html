@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="pl">
 <head>
+  <script src="/assets/zgoda.js"></script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
@@ -24,22 +25,6 @@
     <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
   <script src="/assets/meta-pixel.js"></script>
-    <!-- Meta Pixel Code -->
-    <script>
-    !function(f,b,e,v,n,t,s)
-    {if(f.fbq)return;n=f.fbq=function(){n.callMethod?
-    n.callMethod.apply(n,arguments):n.queue.push(arguments)};
-    if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';
-    n.queue=[];t=b.createElement(e);t.async=!0;
-    t.src=v;s=b.getElementsByTagName(e)[0];
-    s.parentNode.insertBefore(t,s)}(window, document,'script',
-    'https://connect.facebook.net/en_US/fbevents.js');
-    fbq('init', '2530116617406428');
-    fbq('track', 'PageView');
-    </script>
-    <noscript><img height="1" width="1" style="display:none"
-    src="https://www.facebook.com/tr?id=2530116617406428&ev=PageView&noscript=1"/></noscript>
-    <!-- End Meta Pixel Code -->
 <link rel="canonical" href="https://ai-team.pl/raport">
 </head>
 <body>
@@ -291,7 +276,7 @@ raportForm.addEventListener('submit', async function (event) {
       groups: ['ai-radar', 'ai-radar-sroda', 'raport-15-sposobow'],
       status: 'active', source: 'raport',
       page_url: window.location.href, referrer: document.referrer || '',
-      consent: { newsletter: true, text: RAPORT_CONSENT_TEXT, accepted_at: now, privacy_url: 'https://ai-team.pl/privacy', privacy_version: '2026-07-29', version: '2026-08-27-raport-v1', frequency: 'twice_weekly' },
+      consent: { newsletter: true, text: RAPORT_CONSENT_TEXT, accepted_at: now, privacy_url: 'https://ai-team.pl/privacy', privacy_version: '2026-07-29', version: '2026-08-27-raport-v1', frequency: 'weekly_wednesday' },
       created_at: now, updated_at: now, last_signup_at: now
     }, { merge: true });
     if (window.fbq) fbq('track', 'Lead');

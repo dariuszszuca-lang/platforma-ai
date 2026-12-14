@@ -250,7 +250,7 @@ module.exports = async function handler(req, res) {
     const body = lib.parseBody(req);
 
     // Honeypot: bot wypelnil ukryte pole -> udajemy sukces.
-    if (body.company) return lib.sendJson(res, 200, { ok: true });
+    if (body.company) return lib.sendJson(res, 200, { ok: true, lead: false });
     if (!originAllowed(req)) return lib.sendJson(res, 403, { ok: false, error: "Nieprawidłowe źródło żądania." });
     if (!(await turnstileOk(req, body))) return lib.sendJson(res, 403, { ok: false, error: "Nie przeszło sprawdzenie antyspamowe. Odśwież stronę i spróbuj ponownie." });
 
@@ -273,7 +273,7 @@ module.exports = async function handler(req, res) {
     if (spam.score >= SPAM_DROP) {
       // Cicha blokada: bot widzi sukces, my nie dostajemy maila. W logu tylko powody i domena (bez PII).
       console.log("notify-zlecenie: spam-drop", JSON.stringify({ score: spam.score, reasons: spam.reasons, source, domain: email.split("@")[1] || "" }));
-      return lib.sendJson(res, 200, { ok: true });
+      return lib.sendJson(res, 200, { ok: true, lead: false });
     }
 
     const catLabel = CATEGORY_LABELS[category] || category || "Nie określono";

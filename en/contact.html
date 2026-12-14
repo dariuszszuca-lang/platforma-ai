@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+  <script src="/assets/zgoda.js"></script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
@@ -286,8 +287,7 @@
       });
       var d = await r.json().catch(function () { return {}; });
       if (r.ok && d.ok) {
-        if (window.fbq) fbq('track', 'Lead');
-        if (window.gtag) gtag('event', 'generate_lead', { method: 'contact_form_en' });
+        if (d.lead !== false && window.aiteamLead) window.aiteamLead('contact_form_en');
         f.innerHTML = '<div class="done">' +
           '<h3>Thanks, your message is with me.</h3>' +
           '<p>I answer within one business day. If it is urgent, call ' +

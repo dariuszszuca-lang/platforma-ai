@@ -129,9 +129,9 @@ service cloud.firestore {
       allow update, delete: if false;
     }
 
+    // Zgloszenia zapisuje tylko backend (konto techniczne) i panel; przegladarka odwiedzajacego nie (11.12.2026).
     match /zlecenia/{orderId} {
-      allow create: if true;
-      allow read, update, delete: if isSignedIn();
+      allow read, create, update, delete: if isSignedIn();
     }
 
     match /tracker_users/{userId} {

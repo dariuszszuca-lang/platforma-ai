@@ -1,6 +1,8 @@
 <!doctype html>
 <html lang="pl">
 <head>
+  <script src="/assets/zgoda.js"></script>
+  <script src="/assets/meta-pixel.js"></script>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="index, follow">
@@ -369,7 +371,7 @@ ebForm.addEventListener('submit', async function (event) {
         updated_at: now,
         last_signup_at: now
       });
-      if (typeof gtag === 'function') gtag('event', 'generate_lead', { source: 'ebook-nieruchomosci' });
+      if (window.aiteamLead) window.aiteamLead('ebook_nieruchomosci');
     }
     ebForm.reset();
     ebShow('ok', 'Dziękuję, jesteś na liście. Napiszę, gdy ebook będzie gotowy.');
